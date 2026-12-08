@@ -39,7 +39,7 @@ services:
             - DB_PASSWORD=${DB_PASSWORD:-postgres}
             - DB_HOST=postgres-backend
             - DB_PORT=5432
-        command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+        command: sh -c "python manage.py migrate && (python manage.py auto_exit --loop & python manage.py runserver 0.0.0.0:8000)"
         volumes:
             - .:/app  # Optional: for hot reloading if needed on devserver
 

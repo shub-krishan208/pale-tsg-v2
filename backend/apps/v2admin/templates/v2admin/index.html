@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>Library Admin · v2</title>
+    <script>
+        // Prevent flash of wrong theme
+        (function () {
+            var stored = localStorage.getItem('v2admin-theme');
+            document.documentElement.setAttribute('data-theme', stored === 'light' ? 'light' : 'dark');
+        })();
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                },
+            },
+        };
+    </script>
+    <style>
+        :root {
+            --bg-primary: #0d1321;
+            --bg-secondary: #111827;
+            --bg-card: #1a2234;
+            --bg-elevated: #212b3f;
+            --bg-input: #0d1321;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: rgba(255, 255, 255, 0.07);
+            --border-strong: rgba(255, 255, 255, 0.14);
+            --header-bg: rgba(13, 19, 33, 0.85);
+            --accent: #2dd4bf;
+            --accent-soft: rgba(45, 212, 191, 0.12);
+            --amber: #fbbf24;
+            --rose: #fb7185;
+            --violet: #a78bfa;
+            --sky: #38bdf8;
+            --row-hover: rgba(255, 255, 255, 0.035);
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+        [data-theme="light"] {
+            --bg-primary: #f1f5f9;
+            --bg-secondary: #e9eef5;
+            --bg-card: #ffffff;
+            --bg-elevated: #ffffff;
+            --bg-input: #f8fafc;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border-color: rgba(15, 23, 42, 0.09);
+            --border-strong: rgba(15, 23, 42, 0.16);
+            --header-bg: rgba(241, 245, 249, 0.85);
+            --accent: #0d9488;
+            --accent-soft: rgba(13, 148, 136, 0.1);
+            --amber: #d97706;
+            --rose: #e11d48;
+            --violet: #7c3aed;
+            --sky: #0284c7;
+            --row-hover: rgba(15, 23, 42, 0.03);
+            --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+        }
+        * { box-sizing: border-box; }
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Outfit', sans-serif;
+            margin: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 10px; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; }
+        .surface { background: var(--bg-card); border: 1px solid var(--border-color); }
+        .input {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 13px;
+            outline: none;
+            transition: border-color .15s, box-shadow .15s;
+            width: 100%;
+        }
+        .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+        select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
+        label.fld { display: block; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 5px; }
+        .btn { display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: all .15s; white-space: nowrap; }
+        .btn-primary { background: var(--accent); color: #04221d; }
+        .btn-primary:hover { filter: brightness(1.08); }
+        .btn-ghost { background: transparent; border-color: var(--border-color); color: var(--text-secondary); }
+        .btn-ghost:hover { background: var(--row-hover); color: var(--text-primary); }
+        .btn-danger { background: transparent; border-color: rgba(251,113,133,.4); color: var(--rose); }
+        .btn-danger:hover { background: rgba(251,113,133,.12); }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 11px; color: var(--text-secondary); cursor: pointer; font-weight: 500; font-size: 14px; transition: all .15s; }
+        .nav-item:hover { background: var(--row-hover); color: var(--text-primary); }
+        .nav-item.active { background: var(--accent-soft); color: var(--accent); }
+        .nav-item.active svg { color: var(--accent); }
+
+        /* Filter pebbles / chips */
+        .chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-muted); transition: all .15s; user-select: none; }
+        .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); transition: background .15s; }
+        .chip.on.entry { color: var(--sky); border-color: var(--sky); background: color-mix(in srgb, var(--sky) 12%, transparent); }
+        .chip.on.entry .dot { background: var(--sky); }
+        .chip.on.exit { color: var(--amber); border-color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, transparent); }
+        .chip.on.exit .dot { background: var(--amber); }
+
+        table { width: 100%; border-collapse: collapse; }
+        .data-table { min-width: 720px; }
+        thead th { position: sticky; top: 0; background: var(--bg-card); z-index: 1; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); padding: 12px 14px; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+        thead th.sortable { cursor: pointer; user-select: none; }
+        thead th.sortable:hover { color: var(--text-primary); }
+        tbody td { padding: 11px 14px; border-bottom: 1px solid var(--border-color); font-size: 13px; vertical-align: middle; white-space: nowrap; }
+        tbody tr { cursor: pointer; transition: background .12s; }
+        tbody tr:hover { background: var(--row-hover); }
+        .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .02em; }
+        .stat-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; position: relative; overflow: hidden; }
+        .switch { position: relative; width: 46px; height: 26px; border-radius: 999px; background: var(--border-strong); cursor: pointer; transition: background .2s; flex-shrink: 0; }
+        .switch.on { background: var(--accent); }
+        .switch .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+        .switch.on .knob { transform: translateX(20px); }
+        .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); backdrop-filter: blur(3px); z-index: 50; opacity: 0; pointer-events: none; transition: opacity .2s; }
+        .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+        .drawer { position: fixed; top: 0; right: 0; height: 100%; width: 480px; max-width: 92vw; background: var(--bg-card); border-left: 1px solid var(--border-color); z-index: 51; transform: translateX(100%); transition: transform .25s cubic-bezier(.4,0,.2,1); display: flex; flex-direction: column; box-shadow: var(--shadow); }
+        .drawer.open { transform: translateX(0); }
+        .modal { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); backdrop-filter: blur(3px); padding: 20px; }
+        .modal.open { display: flex; }
+        .toast-wrap { position: fixed; bottom: 22px; right: 22px; z-index: 80; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: var(--bg-elevated); border: 1px solid var(--border-color); border-left: 3px solid var(--accent); border-radius: 10px; padding: 12px 16px; font-size: 13px; box-shadow: var(--shadow); min-width: 220px; animation: slideIn .25s ease; }
+        .toast.err { border-left-color: var(--rose); }
+        @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .spinner { width: 18px; height: 18px; border: 2px solid var(--border-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .skeleton { background: linear-gradient(90deg, var(--border-color) 25%, var(--row-hover) 50%, var(--border-color) 75%); background-size: 200% 100%; animation: shimmer 1.3s infinite; border-radius: 6px; }
+        @keyframes shimmer { to { background-position: -200% 0; } }
+        .hide { display: none !important; }
+
+        /* Mobile bottom-nav pill */
+        .bottom-nav { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; border-radius: 999px; background: var(--header-bg); backdrop-filter: blur(14px); border: 1px solid var(--border-color); box-shadow: var(--shadow); z-index: 45; }
+        .bottom-nav { max-width: calc(100vw - 24px); }
+        .bn-item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 10px; border-radius: 999px; color: var(--text-muted); font-size: 10px; font-weight: 600; cursor: pointer; transition: all .15s; white-space: nowrap; }
+        .bn-item.active { background: var(--accent-soft); color: var(--accent); }
+    </style>
+</head>
+<body>
+<div class="flex min-h-screen">
+    <!-- Sidebar (desktop/tablet) -->
+    <aside class="hidden md:flex w-60 shrink-0 border-r flex-col" style="border-color: var(--border-color); background: var(--bg-secondary);">
+        <div class="px-5 py-5 flex items-center gap-3 border-b" style="border-color: var(--border-color);">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold" style="background: var(--accent); color:#04221d;">L</div>
+            <div>
+                <div class="font-semibold leading-tight">Library Admin</div>
+                <div class="text-xs mono" style="color: var(--text-muted);">v2 · PALE</div>
+            </div>
+        </div>
+        <nav class="p-3 flex flex-col gap-1 flex-1">
+            <div class="nav-item active" data-view="overview">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                Overview
+            </div>
+            <div class="nav-item" data-view="activity">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                Activity
+            </div>
+            <div class="nav-item" data-view="students">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Students
+            </div>
+        </nav>
+        <div class="p-3 border-t" style="border-color: var(--border-color);">
+            <a href="/dashboard/" class="nav-item" style="text-decoration:none;">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                Analytics
+            </a>
+            <a href="/admin/" class="nav-item" style="text-decoration:none;">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                Django admin
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <!-- Topbar -->
+        <header class="sticky top-0 z-20 px-4 md:px-6 py-3 flex items-center gap-3 border-b backdrop-blur" style="border-color: var(--border-color); background: var(--header-bg);">
+            <div class="md:hidden w-8 h-8 rounded-lg flex items-center justify-center font-bold shrink-0" style="background: var(--accent); color:#04221d;">L</div>
+            <h1 id="viewTitle" class="text-base md:text-lg font-semibold">Overview</h1>
+            <div class="flex-1"></div>
+            <button id="refreshBtn" class="btn btn-ghost" title="Refresh">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            </button>
+            <button id="themeBtn" class="btn btn-ghost" title="Toggle theme">
+                <svg id="iconMoon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                <svg id="iconSun" class="hide" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            </button>
+            <div class="flex items-center gap-2 pl-2 md:pl-3 md:border-l" style="border-color: var(--border-color);">
+                <div class="hidden sm:flex w-8 h-8 rounded-full items-center justify-center text-xs font-bold" style="background: var(--accent-soft); color: var(--accent);" id="userAvatar">?</div>
+                <a href="/admin/logout/" class="btn btn-ghost" title="Log out">Logout</a>
+            </div>
+        </header>
+
+        <main class="flex-1 p-4 md:p-6 overflow-auto pb-28 md:pb-6">
+            <section id="view-overview"></section>
+            <section id="view-activity" class="hide"></section>
+            <section id="view-students" class="hide"></section>
+        </main>
+    </div>
+</div>
+
+<!-- Mobile bottom-nav pill -->
+<nav class="bottom-nav md:hidden">
+    <div class="bn-item active" data-view="overview">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Overview
+    </div>
+    <div class="bn-item" data-view="activity">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Activity
+    </div>
+    <div class="bn-item" data-view="students">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Students
+    </div>
+    <a href="/dashboard/" class="bn-item" style="text-decoration:none">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Analytics
+    </a>
+    <a href="/admin/" class="bn-item" style="text-decoration:none">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        Django
+    </a>
+</nav>
+
+<!-- Drawer (record detail / edit) -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer">
+    <div class="px-5 py-4 flex items-center justify-between border-b" style="border-color: var(--border-color);">
+        <div>
+            <div id="drawerTitle" class="font-semibold">Record</div>
+            <div id="drawerSub" class="text-xs mono" style="color: var(--text-muted);"></div>
+        </div>
+        <button class="btn btn-ghost" onclick="App.closeDrawer()">✕</button>
+    </div>
+    <div class="flex-1 overflow-auto p-5" id="drawerBody"></div>
+    <div class="px-5 py-4 border-t flex items-center gap-2" style="border-color: var(--border-color);" id="drawerFooter"></div>
+</aside>
+
+<!-- Confirm modal -->
+<div class="modal" id="confirmModal">
+    <div class="card p-6 w-full max-w-sm" style="box-shadow: var(--shadow);">
+        <div id="confirmTitle" class="text-lg font-semibold mb-2">Are you sure?</div>
+        <div id="confirmMsg" class="text-sm mb-5" style="color: var(--text-secondary);"></div>
+        <div class="flex justify-end gap-2">
+            <button class="btn btn-ghost" onclick="App.closeConfirm()">Cancel</button>
+            <button class="btn btn-danger" id="confirmOk">Delete</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+const App = (function () {
+    const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+    let META = { status_choices: [], entry_flags: [], exit_flags: [], sources: [], oses: [] };
+    let current = 'overview';
+
+    const filters = {
+        activity: { page: 1, page_size: 50, ordering: '-created_at', showEntries: true, showExits: true },
+    };
+    let studentState = { roll: null, q: '', inside: false, showEntries: true, showExits: true };
+
+    // ---------- API ----------
+    async function api(path, opts = {}) {
+        const o = Object.assign({ headers: {}, credentials: 'same-origin' }, opts);
+        o.headers['X-Requested-With'] = 'XMLHttpRequest';
+        if (opts.body) {
+            o.headers['Content-Type'] = 'application/json';
+            o.headers['X-CSRFToken'] = CSRF;
+            o.body = JSON.stringify(opts.body);
+        }
+        const res = await fetch(path, o);
+        if (res.status === 403 || res.status === 401) {
+            toast('Session expired — please log in again.', true);
+            setTimeout(() => (window.location.href = '/admin/login/?next=/v2/admin/'), 1200);
+            throw new Error('auth');
+        }
+        const text = await res.text();
+        let data = {};
+        try { data = text ? JSON.parse(text) : {}; } catch (e) { data = {}; }
+        if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+        return data;
+    }
+    function qstr(obj) {
+        const p = new URLSearchParams();
+        Object.entries(obj).forEach(([k, v]) => {
+            if (v !== '' && v !== null && v !== undefined) p.append(k, v);
+        });
+        return p.toString();
+    }
+
+    // ---------- UI utils ----------
+    function toast(msg, err) {
+        const el = document.createElement('div');
+        el.className = 'toast' + (err ? ' err' : '');
+        el.textContent = msg;
+        document.getElementById('toasts').appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 300); }, 3000);
+    }
+    function esc(s) {
+        if (s === null || s === undefined) return '';
+        return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function fmtDT(iso) {
+        if (!iso) return '<span style="color:var(--text-muted)">—</span>';
+        const d = new Date(iso);
+        return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+    }
+    function toLocalInput(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    function fromLocalInput(v) { return v ? new Date(v).toISOString() : ''; }
+    function mix(color, pct) { return `color-mix(in srgb, ${color} ${pct}%, transparent)`; }
+
+    const STATUS_COLORS = { ENTERED: 'var(--accent)', EXITED: 'var(--sky)', PENDING: 'var(--amber)', EXPIRED: 'var(--text-muted)' };
+    const FLAG_COLORS = {
+        NORMAL_ENTRY: 'var(--accent)', FORCED_ENTRY: 'var(--amber)', DUPLICATE_ENTRY: 'var(--rose)',
+        NORMAL_EXIT: 'var(--accent)', EMERGENCY_EXIT: 'var(--rose)', ORPHAN_EXIT: 'var(--violet)', AUTO_EXIT: 'var(--sky)', DUPLICATE_EXIT: 'var(--amber)',
+    };
+    function pill(val, color) {
+        if (!val) return '<span style="color:var(--text-muted)">—</span>';
+        const c = color || 'var(--text-secondary)';
+        return `<span class="pill" style="color:${c}; background:${mix(c, 14)};">${esc(val)}</span>`;
+    }
+    function typePill(type) {
+        if (type === 'entry') return `<span class="pill" style="color:var(--sky); background:${mix('var(--sky)', 14)}">↘ Entry</span>`;
+        return `<span class="pill" style="color:var(--amber); background:${mix('var(--amber)', 16)}">↗ Exit</span>`;
+    }
+    function errBox(e) { return `<div class="p-4 rounded-xl text-sm" style="background:rgba(251,113,133,.1); color:var(--rose)">${esc(e.message || 'Something went wrong.')}</div>`; }
+
+    // ---------- Navigation ----------
+    function setView(v) {
+        current = v;
+        document.querySelectorAll('[data-view]').forEach(n => n.classList.toggle('active', n.dataset.view === v));
+        ['overview', 'activity', 'students'].forEach(id => {
+            document.getElementById('view-' + id).classList.toggle('hide', id !== v);
+        });
+        document.getElementById('viewTitle').textContent = { overview: 'Overview', activity: 'Activity', students: 'Students' }[v];
+        if (v === 'overview') loadOverview();
+        if (v === 'activity') renderActivity();
+        if (v === 'students') renderStudents();
+    }
+
+    // ---------- Overview ----------
+    async function loadOverview() {
+        const host = document.getElementById('view-overview');
+        host.innerHTML = `<div class="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">${Array(6).fill('<div class="stat-card"><div class="skeleton h-4 w-24 mb-3"></div><div class="skeleton h-8 w-16"></div></div>').join('')}</div>`;
+        try {
+            const [s, cfg] = await Promise.all([api('/v2/admin/api/stats/'), api('/v2/admin/api/auto-exit/')]);
+            const cards = [
+                { label: 'Currently inside', value: s.currently_inside, accent: 'var(--accent)' },
+                { label: 'Total students', value: s.total_users, accent: 'var(--violet)' },
+                { label: 'Total entries', value: s.total_entries, accent: 'var(--sky)' },
+                { label: 'Total exits', value: s.total_exits, accent: 'var(--amber)' },
+                { label: "Today's entries", value: s.today_entries, accent: 'var(--accent)' },
+                { label: "Today's exits", value: s.today_exits, accent: 'var(--rose)' },
+            ];
+            host.innerHTML = `
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+                    ${cards.map(c => `
+                        <div class="stat-card">
+                            <div style="position:absolute; top:0; left:0; width:3px; height:100%; background:${c.accent};"></div>
+                            <div class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">${c.label}</div>
+                            <div class="text-2xl md:text-3xl font-bold mono mt-2" style="color:${c.accent}">${c.value.toLocaleString()}</div>
+                        </div>`).join('')}
+                </div>
+                <div class="mt-6 grid md:grid-cols-2 gap-4">
+                    <div class="card p-5">
+                        <div class="font-semibold mb-1">Quick actions</div>
+                        <div class="text-sm mb-4" style="color:var(--text-secondary)">Jump straight into filtered views.</div>
+                        <div class="flex flex-wrap gap-2">
+                            <button class="btn btn-ghost" onclick="App.quickToday('entry')">Today's entries</button>
+                            <button class="btn btn-ghost" onclick="App.quickToday('exit')">Today's exits</button>
+                            <button class="btn btn-ghost" onclick="App.quickInside()">Who's inside now</button>
+                        </div>
+                    </div>
+                    <div class="card p-5">
+                        <div class="font-semibold mb-1">About this panel</div>
+                        <div class="text-sm" style="color:var(--text-secondary)">Entries and exits share one Activity stream — toggle each with the pebbles, and filter by date, time window, person, status, flag, source and device. Click any row to inspect, edit or delete. Last refreshed ${fmtDT(s.timestamp)}.</div>
+                    </div>
+                </div>
+                <div class="card p-5 mt-4">
+                    <div class="flex items-start justify-between gap-4 flex-wrap">
+                        <div>
+                            <div class="font-semibold mb-1">Automatic midnight exit</div>
+                            <div class="text-sm" style="color:var(--text-secondary); max-width:52ch">At the scheduled time, every student still inside is automatically exited (flagged <span class="mono">AUTO_EXIT</span>) so nobody is left showing as inside. Turning this on never runs immediately — it only fires at the set time.</div>
+                        </div>
+                        <div class="switch ${cfg.enabled ? 'on' : ''}" id="ae-switch" onclick="App.toggleAutoExit()"><span class="knob"></span></div>
+                    </div>
+                    <div class="flex items-end gap-3 mt-4 flex-wrap">
+                        <div>
+                            <label class="fld">Run time (IST)</label>
+                            <input type="time" class="input" id="ae-time" value="${esc(cfg.run_time)}" style="width:auto">
+                        </div>
+                        <button class="btn btn-ghost" onclick="App.saveAutoExitTime()">Save time</button>
+                        <div class="text-xs pb-2" style="color:var(--text-muted)">Allowed between 11:00 PM and 5:00 AM.</div>
+                    </div>
+                    <div class="text-xs mt-3" id="ae-status" style="color:var(--text-muted)"></div>
+                </div>`;
+            updateAeStatus(cfg);
+        } catch (e) { host.innerHTML = errBox(e); }
+    }
+    function quickToday(type) {
+        const d = new Date();
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        filters.activity = { page: 1, page_size: 50, ordering: '-created_at', date: iso, showEntries: type === 'entry', showExits: type === 'exit' };
+        setView('activity');
+    }
+    function quickInside() { studentState = { roll: null, q: '', inside: true, showEntries: true, showExits: true }; setView('students'); }
+
+    // ---------- Auto-exit setting ----------
+    function updateAeStatus(cfg) {
+        const el = document.getElementById('ae-status');
+        if (!el) return;
+        const last = cfg.last_run_at
+            ? `Last run ${fmtDT(cfg.last_run_at)} — ${cfg.last_run_count} auto-exited`
+            : 'Has not run yet';
+        const state = cfg.enabled ? `scheduled daily at ${esc(cfg.run_time)} IST` : 'currently off';
+        el.innerHTML = `${last} · <span style="color:var(--accent)">${cfg.currently_inside}</span> inside now · ${state}`;
+    }
+    async function toggleAutoExit() {
+        const el = document.getElementById('ae-switch');
+        const next = !el.classList.contains('on');
+        try {
+            const cfg = await api('/v2/admin/api/auto-exit/', { method: 'PATCH', body: { enabled: next } });
+            el.classList.toggle('on', cfg.enabled);
+            updateAeStatus(cfg);
+            toast(cfg.enabled ? `Auto-exit on — fires daily at ${cfg.run_time} IST.` : 'Auto-exit turned off.');
+        } catch (e) { toast(e.message, true); }
+    }
+    async function saveAutoExitTime() {
+        const v = document.getElementById('ae-time').value;
+        if (!v) { toast('Pick a time first.', true); return; }
+        const [h, m] = v.split(':').map(Number);
+        const ok = (h >= 23) || (h < 5) || (h === 5 && m === 0);
+        if (!ok) { toast('Time must be between 11:00 PM and 5:00 AM.', true); return; }
+        try {
+            const cfg = await api('/v2/admin/api/auto-exit/', { method: 'PATCH', body: { run_time: v } });
+            updateAeStatus(cfg);
+            toast('Run time saved.');
+        } catch (e) { toast(e.message, true); }
+    }
+
+    // ---------- Unified columns ----------
+    const COLS = [
+        { k: 'type', l: 'Type' },
+        { k: 'roll', l: 'Roll' },
+        { k: 'name', l: 'Name' },
+        { k: 'status', l: 'Status' },
+        { k: 'flag', l: 'Flag' },
+        { k: 'created_at', l: 'Time', sort: 'created_at' },
+        { k: 'source', l: 'Source' },
+        { k: 'laptop', l: 'Laptop' },
+    ];
+    function cellVal(row, k) {
+        if (k === 'type') return typePill(row.type);
+        if (k === 'status') return row.type === 'entry' ? pill(row.status, STATUS_COLORS[row.status]) : '<span style="color:var(--text-muted)">—</span>';
+        if (k === 'flag') { const fl = row.type === 'entry' ? row.entry_flag : row.exit_flag; return pill(fl, FLAG_COLORS[fl]); }
+        if (k === 'created_at') return fmtDT(row.created_at);
+        if (k === 'roll') return `<span class="mono font-semibold">${esc(row.roll)}</span>`;
+        if (k === 'name') return row.name ? esc(row.name) : '<span style="color:var(--text-muted)">—</span>';
+        if (k === 'laptop') return row.laptop ? esc(row.laptop) : '<span style="color:var(--text-muted)">—</span>';
+        const v = row[k];
+        return (v === null || v === undefined || v === '') ? '<span style="color:var(--text-muted)">—</span>' : esc(v);
+    }
+    function rowHtml(row, extraClickState) {
+        const plural = row.type === 'entry' ? 'entries' : 'exits';
+        return `<tr onclick='App.openRecord("${plural}","${row.id}")'>` +
+            COLS.map(c => `<td>${cellVal(row, c.k)}</td>`).join('') +
+            `<td style="text-align:right;color:var(--text-muted)">›</td></tr>`;
+    }
+    function headHtml(ordering) {
+        return '<thead><tr>' + COLS.map(c => {
+            if (!c.sort) return `<th>${c.l}</th>`;
+            let arrow = ordering === c.sort ? ' ▲' : (ordering === '-' + c.sort ? ' ▼' : '');
+            return `<th class="sortable" onclick="App.toggleSort('${c.sort}')">${c.l}${arrow}</th>`;
+        }).join('') + '<th></th></tr></thead>';
+    }
+
+    // ---------- Activity view ----------
+    function renderActivity() {
+        const host = document.getElementById('view-activity');
+        const f = filters.activity;
+        host.innerHTML = `
+            <div class="card p-4 mb-4">
+                <div class="flex flex-wrap items-center gap-2 mb-4">
+                    <span class="text-xs font-semibold uppercase tracking-wide mr-1" style="color:var(--text-muted)">Show</span>
+                    <div class="chip entry ${f.showEntries ? 'on' : ''}" onclick="App.togglePebble('showEntries')"><span class="dot"></span>Entries</div>
+                    <div class="chip exit ${f.showExits ? 'on' : ''}" onclick="App.togglePebble('showExits')"><span class="dot"></span>Exits</div>
+                    <div class="flex-1"></div>
+                    <span id="activity-count" class="text-xs md:text-sm mono" style="color:var(--text-muted)"></span>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                    <div class="col-span-2"><label class="fld">Search (roll / name / laptop)</label><input class="input" id="f-q" value="${esc(f.q || '')}" placeholder="e.g. 21CS10012 or Rahul"></div>
+                    <div><label class="fld">Date</label><input type="date" class="input" id="f-date" value="${esc(f.date || '')}"></div>
+                    <div><label class="fld">From time</label><input type="time" class="input" id="f-from" value="${esc(f.from_time || '')}"></div>
+                    <div><label class="fld">To time</label><input type="time" class="input" id="f-to" value="${esc(f.to_time || '')}"></div>
+                    <div><label class="fld">Status</label><select class="input" id="f-status">${optList(META.status_choices, f.status)}</select></div>
+                    <div><label class="fld">Flag</label><select class="input" id="f-flag">${optList([...META.entry_flags, ...META.exit_flags], f.flag)}</select></div>
+                    <div><label class="fld">Source</label><select class="input" id="f-source">${optList(META.sources, f.source)}</select></div>
+                    <div><label class="fld">OS</label><select class="input" id="f-os">${optList(META.oses, f.os)}</select></div>
+                    <div><label class="fld">Laptop</label><select class="input" id="f-laptop">${optList(['has', 'none'], f.laptop)}</select></div>
+                </div>
+                <div class="flex items-center gap-2 mt-4">
+                    <button class="btn btn-primary" onclick="App.applyFilters()">Apply filters</button>
+                    <button class="btn btn-ghost" onclick="App.clearFilters()">Clear</button>
+                </div>
+            </div>
+            <div class="card overflow-hidden">
+                <div class="overflow-auto md:max-h-[calc(100vh-360px)]">
+                    <table id="activity-table" class="data-table"></table>
+                </div>
+                <div id="activity-pager" class="flex items-center justify-between gap-2 px-4 py-3 border-t flex-wrap" style="border-color:var(--border-color)"></div>
+            </div>`;
+        loadActivity();
+    }
+    function optList(arr, selected) {
+        return `<option value="">All</option>` + arr.map(v => `<option value="${esc(v)}" ${v === selected ? 'selected' : ''}>${esc(v)}</option>`).join('');
+    }
+    function togglePebble(key) {
+        const f = filters.activity;
+        f[key] = !f[key];
+        f.page = 1;
+        document.querySelector(`.chip.${key === 'showEntries' ? 'entry' : 'exit'}`).classList.toggle('on', f[key]);
+        loadActivity();
+    }
+    function applyFilters() {
+        const g = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+        const f = filters.activity;
+        f.q = g('f-q'); f.date = g('f-date'); f.from_time = g('f-from'); f.to_time = g('f-to');
+        f.status = g('f-status'); f.flag = g('f-flag'); f.source = g('f-source'); f.os = g('f-os'); f.laptop = g('f-laptop');
+        f.page = 1;
+        loadActivity();
+    }
+    function clearFilters() {
+        filters.activity = { page: 1, page_size: 50, ordering: '-created_at', showEntries: true, showExits: true };
+        renderActivity();
+    }
+    function toggleSort(field) {
+        const f = filters.activity;
+        f.ordering = f.ordering === '-' + field ? field : '-' + field;
+        loadActivity();
+    }
+    function activityParams() {
+        const f = filters.activity;
+        const types = [];
+        if (f.showEntries) types.push('entry');
+        if (f.showExits) types.push('exit');
+        return {
+            types: types.join(','), q: f.q, date: f.date, from_time: f.from_time, to_time: f.to_time,
+            status: f.status, flag: f.flag, source: f.source, os: f.os, laptop: f.laptop,
+            ordering: f.ordering, page: f.page, page_size: f.page_size,
+        };
+    }
+    async function loadActivity() {
+        const f = filters.activity;
+        const table = document.getElementById('activity-table');
+        if (!table) return;
+        if (!f.showEntries && !f.showExits) {
+            table.innerHTML = headHtml(f.ordering) + `<tbody><tr><td colspan="${COLS.length + 1}" style="padding:50px;text-align:center;color:var(--text-muted)">Turn on Entries or Exits to see activity.</td></tr></tbody>`;
+            document.getElementById('activity-count').textContent = '';
+            document.getElementById('activity-pager').innerHTML = '';
+            return;
+        }
+        table.innerHTML = headHtml(f.ordering) + `<tbody><tr><td colspan="${COLS.length + 1}" style="padding:40px;text-align:center;"><div class="spinner" style="margin:0 auto"></div></td></tr></tbody>`;
+        try {
+            const data = await api('/v2/admin/api/activity/?' + qstr(activityParams()));
+            document.getElementById('activity-count').textContent =
+                `${data.count.toLocaleString()} total · ${data.entry_count} entries, ${data.exit_count} exits`;
+            let body = data.results.length
+                ? data.results.map(r => rowHtml(r)).join('')
+                : `<tr><td colspan="${COLS.length + 1}" style="padding:50px;text-align:center;color:var(--text-muted)">No records match these filters.</td></tr>`;
+            table.innerHTML = headHtml(f.ordering) + `<tbody>${body}</tbody>`;
+            renderPager(data);
+        } catch (e) {
+            table.innerHTML = headHtml(f.ordering) + `<tbody><tr><td colspan="${COLS.length + 1}">${errBox(e)}</td></tr></tbody>`;
+        }
+    }
+    function renderPager(data) {
+        const el = document.getElementById('activity-pager');
+        el.innerHTML = `
+            <div class="text-sm" style="color:var(--text-muted)">Page ${data.page} of ${data.num_pages}</div>
+            <div class="flex items-center gap-2">
+                <select class="input" style="width:auto" onchange="App.setPageSize(this.value)">
+                    ${[25, 50, 100, 200].map(n => `<option value="${n}" ${n === data.page_size ? 'selected' : ''}>${n} / page</option>`).join('')}
+                </select>
+                <button class="btn btn-ghost" ${data.page <= 1 ? 'disabled style="opacity:.4"' : ''} onclick="App.goPage(${data.page - 1})">Prev</button>
+                <button class="btn btn-ghost" ${data.page >= data.num_pages ? 'disabled style="opacity:.4"' : ''} onclick="App.goPage(${data.page + 1})">Next</button>
+            </div>`;
+    }
+    function goPage(p) { filters.activity.page = p; loadActivity(); }
+    function setPageSize(n) { filters.activity.page_size = parseInt(n); filters.activity.page = 1; loadActivity(); }
+
+    // ---------- Record drawer (view / edit / delete) ----------
+    let drawerCtx = null;
+    async function openRecord(which, id) {
+        openDrawer();
+        document.getElementById('drawerTitle').textContent = (which === 'entries' ? 'Entry' : 'Exit') + ' record';
+        document.getElementById('drawerSub').textContent = id;
+        document.getElementById('drawerBody').innerHTML = `<div class="flex justify-center py-10"><div class="spinner"></div></div>`;
+        document.getElementById('drawerFooter').innerHTML = '';
+        try {
+            const row = await api(`/v2/admin/api/${which}/${id}/`);
+            drawerCtx = { which, id, row };
+            renderRecordForm();
+        } catch (e) { document.getElementById('drawerBody').innerHTML = errBox(e); }
+    }
+    function field(label, inner) { return `<div class="mb-4"><label class="fld">${label}</label>${inner}</div>`; }
+    function renderRecordForm() {
+        const { which, row } = drawerCtx;
+        const isEntry = which === 'entries';
+        let html = field('Roll', `<input class="input" id="d-roll" value="${esc(row.roll)}">`);
+        html += field('Name <span style="text-transform:none;font-weight:400">(read-only, from student)</span>', `<input class="input" value="${esc(row.name || '')}" disabled style="opacity:.7">`);
+        if (isEntry) {
+            html += field('Status', `<select class="input" id="d-status">${META.status_choices.map(s => `<option ${s === row.status ? 'selected' : ''}>${s}</option>`).join('')}</select>`);
+            html += field('Entry flag', `<select class="input" id="d-entry_flag"><option value="">—</option>${META.entry_flags.map(s => `<option ${s === row.entry_flag ? 'selected' : ''}>${s}</option>`).join('')}</select>`);
+        } else {
+            html += field('Exit flag', `<select class="input" id="d-exit_flag">${META.exit_flags.map(s => `<option ${s === row.exit_flag ? 'selected' : ''}>${s}</option>`).join('')}</select>`);
+            html += field('Linked entry id', `<input class="input mono" id="d-entry_id" value="${esc(row.entry_id || '')}" placeholder="(orphan)">`);
+        }
+        html += field('Laptop', `<input class="input" id="d-laptop" value="${esc(row.laptop || '')}">`);
+        html += `<div class="grid grid-cols-2 gap-3">
+            ${field('Source', `<input class="input" id="d-source" value="${esc(row.source || '')}">`)}
+            ${field('OS', `<input class="input" id="d-os" value="${esc(row.os || '')}">`)}
+        </div>`;
+        html += `<div class="grid grid-cols-2 gap-3">
+            ${field('Created at', `<input type="datetime-local" class="input" id="d-created_at" value="${toLocalInput(row.created_at)}">`)}
+            ${field('Scanned at', `<input type="datetime-local" class="input" id="d-scanned_at" value="${toLocalInput(row.scanned_at)}">`)}
+        </div>`;
+        html += field('Device id', `<input class="input" id="d-device_id" value="${esc(row.device_id || '')}">`);
+        html += field('Extra (JSON)', `<textarea class="input mono" id="d-extra" rows="3" style="resize:vertical">${esc(JSON.stringify(row.extra ?? [], null, 2))}</textarea>`);
+        html += field('Device meta (JSON)', `<textarea class="input mono" id="d-device_meta" rows="4" style="resize:vertical">${esc(JSON.stringify(row.device_meta ?? {}, null, 2))}</textarea>`);
+        document.getElementById('drawerBody').innerHTML = html;
+        document.getElementById('drawerFooter').innerHTML = `
+            <button class="btn btn-danger" onclick="App.deleteRecord()">Delete</button>
+            <div class="flex-1"></div>
+            <button class="btn btn-ghost" onclick="App.closeDrawer()">Cancel</button>
+            <button class="btn btn-primary" id="saveBtn" onclick="App.saveRecord()">Save changes</button>`;
+    }
+    function gv(id) { const el = document.getElementById(id); return el ? el.value.trim() : undefined; }
+    function reloadCurrent() {
+        if (current === 'activity') loadActivity();
+        if (current === 'students' && studentState.roll) loadStudentLogs();
+    }
+    async function saveRecord() {
+        const { which, id } = drawerCtx;
+        const isEntry = which === 'entries';
+        const body = {
+            roll: gv('d-roll'),
+            laptop: gv('d-laptop') || null,
+            source: gv('d-source') || null,
+            os: gv('d-os') || null,
+            device_id: gv('d-device_id') || null,
+            created_at: fromLocalInput(gv('d-created_at')),
+            scanned_at: fromLocalInput(gv('d-scanned_at')),
+        };
+        if (isEntry) { body.status = gv('d-status'); body.entry_flag = gv('d-entry_flag') || null; }
+        else { body.exit_flag = gv('d-exit_flag'); body.entry_id = gv('d-entry_id') || null; }
+        try {
+            body.extra = JSON.parse(gv('d-extra') || '[]');
+            body.device_meta = JSON.parse(gv('d-device_meta') || '{}');
+        } catch (e) { toast('Extra / Device meta must be valid JSON.', true); return; }
+
+        const btn = document.getElementById('saveBtn');
+        btn.disabled = true; btn.textContent = 'Saving…';
+        try {
+            await api(`/v2/admin/api/${which}/${id}/`, { method: 'PATCH', body });
+            toast('Saved.');
+            closeDrawer();
+            reloadCurrent();
+        } catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = 'Save changes'; }
+    }
+    function deleteRecord() {
+        const { which, id } = drawerCtx;
+        confirmAction('Delete this record?', 'This permanently removes the ' + (which === 'entries' ? 'entry' : 'exit') + ' log. This cannot be undone.', async () => {
+            await api(`/v2/admin/api/${which}/${id}/`, { method: 'DELETE' });
+            toast('Deleted.');
+            closeDrawer(); reloadCurrent();
+        });
+    }
+
+    // ---------- Students ----------
+    async function renderStudents() {
+        const host = document.getElementById('view-students');
+        host.innerHTML = `
+            <div class="grid lg:grid-cols-3 gap-4">
+                <div class="card p-4 lg:col-span-1 flex flex-col lg:max-h-[calc(100vh-150px)]">
+                    <div class="flex gap-2 mb-3">
+                        <input class="input" id="s-q" placeholder="Search roll or name" value="${esc(studentState.q || '')}">
+                        <button class="btn btn-primary" onclick="App.searchStudents()">Go</button>
+                    </div>
+                    <label class="flex items-center gap-2 text-sm mb-3" style="color:var(--text-secondary)">
+                        <input type="checkbox" id="s-inside" ${studentState.inside ? 'checked' : ''} onchange="App.searchStudents()"> Currently inside only
+                    </label>
+                    <button class="btn btn-ghost mb-3" onclick="App.newStudent()">+ New student</button>
+                    <div id="s-list" class="flex-1 overflow-auto -mx-1 max-h-72 lg:max-h-none"></div>
+                </div>
+                <div class="card p-4 md:p-5 lg:col-span-2 lg:max-h-[calc(100vh-150px)] overflow-auto" id="s-detail">
+                    <div class="flex items-center justify-center py-16" style="color:var(--text-muted)">Select a student to view their full record.</div>
+                </div>
+            </div>`;
+        searchStudents();
+        if (studentState.roll) openStudent(studentState.roll);
+    }
+    async function searchStudents() {
+        const qEl = document.getElementById('s-q'); const inEl = document.getElementById('s-inside');
+        if (qEl) studentState.q = qEl.value;
+        if (inEl) studentState.inside = inEl.checked;
+        const list = document.getElementById('s-list');
+        list.innerHTML = `<div class="flex justify-center py-8"><div class="spinner"></div></div>`;
+        try {
+            const data = await api(`/v2/admin/api/users/?${qstr({ q: studentState.q, inside: studentState.inside ? 1 : '', page_size: 100, ordering: '-last_seen' })}`);
+            if (!data.results.length) { list.innerHTML = `<div class="text-sm text-center py-8" style="color:var(--text-muted)">No students found.</div>`; return; }
+            list.innerHTML = data.results.map(u => `
+                <div onclick="App.openStudent('${esc(u.roll)}')" class="px-3 py-2.5 rounded-lg cursor-pointer mx-1 mb-1" style="transition:background .12s" onmouseover="this.style.background='var(--row-hover)'" onmouseout="this.style.background='transparent'">
+                    <div class="flex items-center justify-between">
+                        <span class="mono font-semibold text-sm">${esc(u.roll)}</span>
+                        <span class="text-xs mono" style="color:var(--text-muted)">${u.entry_count}↘ ${u.exit_count}↗</span>
+                    </div>
+                    <div class="text-sm" style="color:var(--text-secondary)">${esc(u.name || '—')}</div>
+                </div>`).join('');
+        } catch (e) { list.innerHTML = errBox(e); }
+    }
+    async function openStudent(roll) {
+        studentState.roll = roll;
+        const host = document.getElementById('s-detail');
+        host.innerHTML = `<div class="flex justify-center py-10"><div class="spinner"></div></div>`;
+        try {
+            const u = await api(`/v2/admin/api/users/${encodeURIComponent(roll)}/`);
+            host.innerHTML = `
+                <div class="flex items-start justify-between gap-4 pb-4 border-b flex-wrap" style="border-color:var(--border-color)">
+                    <div>
+                        <div class="text-xl md:text-2xl font-bold mono">${esc(u.roll)}</div>
+                        <div class="flex items-center gap-2 mt-1">
+                            <input class="input" id="su-name" value="${esc(u.name || '')}" placeholder="No name set" style="width:200px">
+                            <button class="btn btn-ghost" onclick="App.saveStudentName()">Save</button>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        ${u.currently_inside ? '<span class="pill" style="color:var(--accent); background:var(--accent-soft)">● Inside now</span>' : '<span class="pill" style="color:var(--text-muted); background:var(--row-hover)">Not inside</span>'}
+                        <div class="text-xs mt-2" style="color:var(--text-muted)">Last seen ${fmtDT(u.last_seen)}</div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3 my-4">
+                    <div class="surface rounded-xl p-3"><div class="text-xs uppercase" style="color:var(--text-muted)">Entries</div><div class="text-2xl font-bold mono" style="color:var(--sky)">${u.entry_count}</div></div>
+                    <div class="surface rounded-xl p-3"><div class="text-xs uppercase" style="color:var(--text-muted)">Exits</div><div class="text-2xl font-bold mono" style="color:var(--amber)">${u.exit_count}</div></div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap mb-3">
+                    <div class="chip entry ${studentState.showEntries ? 'on' : ''}" onclick="App.toggleStudentPebble('showEntries')"><span class="dot"></span>Entries</div>
+                    <div class="chip exit ${studentState.showExits ? 'on' : ''}" onclick="App.toggleStudentPebble('showExits')"><span class="dot"></span>Exits</div>
+                    <div class="flex-1"></div>
+                    <button class="btn btn-danger" onclick="App.deleteStudent('${esc(u.roll)}')">Delete student</button>
+                </div>
+                <div class="flex items-center gap-2 mb-3 flex-wrap">
+                    <input type="date" class="input" id="su-date" style="width:auto" onchange="App.loadStudentLogs()">
+                    <input type="time" class="input" id="su-from" style="width:auto" onchange="App.loadStudentLogs()" title="From time">
+                    <input type="time" class="input" id="su-to" style="width:auto" onchange="App.loadStudentLogs()" title="To time">
+                    <button class="btn btn-ghost" onclick="App.clearStudentDate()">Clear</button>
+                    <div class="flex-1"></div>
+                    <span id="su-count" class="text-xs mono" style="color:var(--text-muted)"></span>
+                </div>
+                <div class="overflow-auto"><table id="su-table" class="data-table"></table></div>`;
+            loadStudentLogs();
+        } catch (e) { host.innerHTML = errBox(e); }
+    }
+    function toggleStudentPebble(key) {
+        studentState[key] = !studentState[key];
+        document.querySelector(`#s-detail .chip.${key === 'showEntries' ? 'entry' : 'exit'}`).classList.toggle('on', studentState[key]);
+        loadStudentLogs();
+    }
+    function clearStudentDate() {
+        ['su-date', 'su-from', 'su-to'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+        loadStudentLogs();
+    }
+    async function loadStudentLogs() {
+        const table = document.getElementById('su-table');
+        if (!table) return;
+        const types = [];
+        if (studentState.showEntries) types.push('entry');
+        if (studentState.showExits) types.push('exit');
+        const head = headStatic();
+        if (!types.length) {
+            table.innerHTML = head + `<tbody><tr><td colspan="${COLS.length + 1}" style="padding:30px;text-align:center;color:var(--text-muted)">Turn on Entries or Exits.</td></tr></tbody>`;
+            const cEl = document.getElementById('su-count'); if (cEl) cEl.textContent = '';
+            return;
+        }
+        table.innerHTML = head + `<tbody><tr><td colspan="${COLS.length + 1}" style="padding:30px;text-align:center"><div class="spinner" style="margin:0 auto"></div></td></tr></tbody>`;
+        const params = {
+            roll: studentState.roll, types: types.join(','), ordering: '-created_at', page_size: 300,
+            date: gv('su-date'), from_time: gv('su-from'), to_time: gv('su-to'),
+        };
+        try {
+            const data = await api('/v2/admin/api/activity/?' + qstr(params));
+            const cEl = document.getElementById('su-count');
+            if (cEl) cEl.textContent = `${data.count} total · ${data.entry_count}↘ ${data.exit_count}↗`;
+            let body = data.results.length
+                ? data.results.map(r => rowHtml(r)).join('')
+                : `<tr><td colspan="${COLS.length + 1}" style="padding:40px;text-align:center;color:var(--text-muted)">No activity for this filter.</td></tr>`;
+            table.innerHTML = head + `<tbody>${body}</tbody>`;
+        } catch (e) { table.innerHTML = head + `<tbody><tr><td colspan="${COLS.length + 1}">${errBox(e)}</td></tr></tbody>`; }
+    }
+    function headStatic() { return '<thead><tr>' + COLS.map(c => `<th>${c.l}</th>`).join('') + '<th></th></tr></thead>'; }
+    async function saveStudentName() {
+        try {
+            await api(`/v2/admin/api/users/${encodeURIComponent(studentState.roll)}/`, { method: 'PATCH', body: { name: gv('su-name') || null } });
+            toast('Student updated.'); searchStudents();
+        } catch (e) { toast(e.message, true); }
+    }
+    function deleteStudent(roll) {
+        confirmAction('Delete student ' + roll + '?', 'This also deletes ALL of their entry and exit logs (cascade). This cannot be undone.', async () => {
+            await api(`/v2/admin/api/users/${encodeURIComponent(roll)}/`, { method: 'DELETE' });
+            toast('Student deleted.');
+            studentState.roll = null;
+            document.getElementById('s-detail').innerHTML = `<div class="flex items-center justify-center py-16" style="color:var(--text-muted)">Select a student to view their full record.</div>`;
+            searchStudents();
+        });
+    }
+    function newStudent() {
+        document.getElementById('s-detail').innerHTML = `
+            <div class="max-w-sm">
+                <div class="text-lg font-semibold mb-4">New student</div>
+                ${field('Roll number', `<input class="input" id="ns-roll" placeholder="e.g. 21CS10012">`)}
+                ${field('Name (optional)', `<input class="input" id="ns-name">`)}
+                <button class="btn btn-primary" onclick="App.createStudent()">Create</button>
+            </div>`;
+    }
+    async function createStudent() {
+        const roll = gv('ns-roll');
+        if (!roll) { toast('Roll is required.', true); return; }
+        try {
+            await api('/v2/admin/api/users/', { method: 'POST', body: { roll, name: gv('ns-name') || null } });
+            toast('Student created.'); searchStudents(); openStudent(roll);
+        } catch (e) { toast(e.message, true); }
+    }
+
+    // ---------- Drawer / modal / confirm ----------
+    function openDrawer() { document.getElementById('drawer').classList.add('open'); document.getElementById('drawerBackdrop').classList.add('open'); }
+    function closeDrawer() { document.getElementById('drawer').classList.remove('open'); document.getElementById('drawerBackdrop').classList.remove('open'); }
+    let confirmCb = null;
+    function confirmAction(title, msg, cb) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMsg').textContent = msg;
+        confirmCb = cb;
+        document.getElementById('confirmModal').classList.add('open');
+    }
+    function closeConfirm() { document.getElementById('confirmModal').classList.remove('open'); confirmCb = null; }
+
+    // ---------- Theme ----------
+    function applyThemeIcons() {
+        const light = document.documentElement.getAttribute('data-theme') === 'light';
+        document.getElementById('iconMoon').classList.toggle('hide', light);
+        document.getElementById('iconSun').classList.toggle('hide', !light);
+    }
+    function toggleTheme() {
+        const light = document.documentElement.getAttribute('data-theme') === 'light';
+        const next = light ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('v2admin-theme', next);
+        applyThemeIcons();
+    }
+
+    // ---------- Init ----------
+    async function init() {
+        applyThemeIcons();
+        document.getElementById('themeBtn').onclick = toggleTheme;
+        document.getElementById('refreshBtn').onclick = () => setView(current);
+        document.getElementById('confirmOk').onclick = async () => {
+            const cb = confirmCb; closeConfirm();
+            if (cb) { try { await cb(); } catch (e) { toast(e.message, true); } }
+        };
+        document.getElementById('drawerBackdrop').onclick = closeDrawer;
+        document.querySelectorAll('[data-view]').forEach(n => n.onclick = () => setView(n.dataset.view));
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); closeConfirm(); } });
+        try {
+            META = await api('/v2/admin/api/meta/');
+            const u = META.user.username || '?';
+            document.getElementById('userAvatar').textContent = u.charAt(0).toUpperCase();
+            document.getElementById('userAvatar').title = u;
+        } catch (e) { /* handled by api() */ }
+        setView('overview');
+    }
+
+    return {
+        init, setView, applyFilters, clearFilters, toggleSort, goPage, setPageSize, togglePebble,
+        openRecord, saveRecord, deleteRecord, closeDrawer, closeConfirm,
+        searchStudents, openStudent, toggleStudentPebble, loadStudentLogs, saveStudentName,
+        deleteStudent, newStudent, createStudent, clearStudentDate,
+        quickToday, quickInside, toggleAutoExit, saveAutoExitTime,
+    };
+})();
+App.init();
+</script>
+</body>
+</html>

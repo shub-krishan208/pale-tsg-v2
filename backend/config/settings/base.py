@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'shared.apps.entries',
     'apps.sync',
     'apps.dashboard',
+    'apps.v2admin',
 ]
 
 MIDDLEWARE = [
