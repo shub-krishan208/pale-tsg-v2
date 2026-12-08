@@ -9,7 +9,7 @@ services:
         env_file:
             - .env
         ports:
-            - "8000:8000"
+            - "8001:8000"  # host 8001 -> avoids clash with backend stack on host 8000
         networks:
             gatenet:
                 ipv4_address: 172.25.0.10
@@ -20,7 +20,7 @@ services:
             - DB_PASSWORD=${DB_PASSWORD:-postgres}
             - DB_HOST=172.25.0.11
             - DB_PORT=5432
-            - BACKEND_SYNC_URL=https://pale.devsociitkgp.com/api/sync/gate/events
+            - BACKEND_SYNC_URL=http://host.docker.internal:8000/api/sync/gate/events  # local backend stack (Docker Desktop host alias)
             - SYNC_BATCH_SIZE=${SYNC_BATCH_SIZE:-500}
             - SYNC_INTERVAL_SECONDS=${SYNC_INTERVAL_SECONDS:-5}
             - SYNC_TIMEOUT_SECONDS=${SYNC_TIMEOUT_SECONDS:-10}
